@@ -1,5 +1,5 @@
 import Player from "./PlayerLogic.js";
-import { HAND_SIZE } from "./constants.js";
+import { HAND_SIZE, MAX_ATTACKS } from "./constants.js";
 import { canBeat as cardCanBeat } from "./cardRules.js";
 import { buildDeck, shuffleDeck } from "./deck.js";
 
@@ -58,7 +58,11 @@ export default class Duren {
             defender: this.getDefender()?.name ?? null,
             phase: this.phase,
             table: this.table,
-            canEndDefense: this.phase === "defend" && this.allDefended(),
+            maxAttacks: MAX_ATTACKS,
+            attackCount: this.attackStack.length,
+            defenceCount: this.defenceStack.length,
+            tableRanks: [...this.ranksOnTable()],
+            canEndDefense: this.allDefended(),
         };
     }
 
@@ -141,6 +145,38 @@ export default class Duren {
         return this.attackStack[this.defenceStack.length];
     }
 
+    ranksOnTable() {
+        const ranks = new Set();
+        for (const card of this.attackStack) ranks.add(card.r);
+        for (const card of this.defenceStack) ranks.add(card.r);
+        return ranks;
+    }
+
+    rankAlreadyOnTable(rank) {
+        return this.ranksOnTable().has(rank);
+    }
+
+    canThrowIn(card) {
+        if (this.phase !== "throw") return false;
+        if (this.currentPlayerIndex === this.defenderIndex) return false;
+        if (this.hasOpenAttack() || !this.allDefended()) return false;
+        if (this.attackStack.length === 0) return false;
+        if (this.attackStack.length >= MAX_ATTACKS) return false;
+        if (!card?.r || !this.rankAlreadyOnTable(card.r)) return false;
+        return true;
+    }
+
+    afterAllDefended() {
+        if (!this.allDefended()) return;
+        if (this.attackStack.length >= MAX_ATTACKS) {
+            this.phase = "defend";
+            this.currentPlayerIndex = this.defenderIndex;
+            return;
+        }
+        this.phase = "throw";
+        this.currentPlayerIndex = this.attackerIndex;
+    }
+
     canBeat(attack, defence) {
         return cardCanBeat(attack, defence, this.kozyr);
     }
@@ -180,19 +216,33 @@ export default class Duren {
 
     // Akcje
 
+    /** Pierwsza karta bójki – dowolna z ręki atakującego. */
     attack(card) {
         if (this.phase !== "attack") return false;
         if (this.currentPlayerIndex !== this.attackerIndex) return false;
-        if (this.hasOpenAttack()) return false;
+        if (this.attackStack.length !== 0) return false;
 
         const player = this.getAttacker();
         const played = this.removeFromHand(player, card);
         if (!played) return false;
 
-        if (this.attackStack.length === 0) {
-            this.attackerIndex = this.currentPlayerIndex;
-            this.defenderIndex = this.nextPlayer(this.attackerIndex);
-        }
+        this.attackerIndex = this.currentPlayerIndex;
+        this.defenderIndex = this.nextPlayer(this.attackerIndex);
+
+        this.attackStack.push(played);
+        this.updateTable();
+        this.phase = "defend";
+        this.currentPlayerIndex = this.defenderIndex;
+        return true;
+    }
+
+    /** Kolejne ataki w bójce – ranga karty musi być już na stole. */
+    throwIn(card) {
+        if (!this.canThrowIn(card)) return false;
+
+        const player = this.playerAt(this.currentPlayerIndex);
+        const played = this.removeFromHand(player, card);
+        if (!played) return false;
 
         this.attackStack.push(played);
         this.updateTable();
@@ -218,13 +268,15 @@ export default class Duren {
 
         this.defenceStack.push(played);
         this.updateTable();
+        this.afterAllDefended();
         return true;
     }
 
     endDefense() {
-        if (this.phase !== "defend") return false;
-        if (this.currentPlayerIndex !== this.defenderIndex) return false;
         if (!this.allDefended()) return false;
+        if (this.phase === "defend" && this.currentPlayerIndex !== this.defenderIndex) {
+            return false;
+        }
 
         const winner = this.defenderIndex;
         this.clearTable();

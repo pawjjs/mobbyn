@@ -39,6 +39,19 @@ export const attackCard = (req, res) => {
     res.json(info);
 };
 
+export const throwCard = (req, res) => {
+    const playerIndex = Number(req.body?.playerIndex);
+    const card = req.body?.card;
+    if (!card?.s || !card?.r) {
+        return res.status(400).json({ error: "Brak karty" });
+    }
+    const info = boardService.throwCard(playerIndex, card);
+    if (info === null) {
+        return res.status(403).json({ error: "Nie można dorzucić (tura, faza lub ranga)" });
+    }
+    res.json(info);
+};
+
 export const defendCard = (req, res) => {
     const playerIndex = Number(req.body?.playerIndex);
     const card = req.body?.card;

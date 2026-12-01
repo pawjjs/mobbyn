@@ -60,10 +60,20 @@ function renderInfo(info) {
     const lines = [
         `Kozyr: ${info.kozyr ?? "-"}`,
         `Kart w talii: ${info.remainingCards}`,
-        `Faza: ${info.phase === 'defend' ? 'obrona' : 'atak'}`,
+        `Faza: ${
+            info.phase === 'defend'
+                ? 'obrona'
+                : info.phase === 'throw'
+                  ? 'dorzucanie'
+                  : 'atak'
+        }`,
         `Atakujący: ${info.attacker ?? "-"}`,
         `Obrońca: ${info.defender ?? "-"}`,
-    ];
+        `Atak na stole: ${info.attackCount ?? 0}/${info.maxAttacks ?? 6}`,
+        (info.tableRanks?.length ?? 0) > 0
+            ? `Rangi na stole: ${info.tableRanks.join(", ")}`
+            : null,
+    ].filter(Boolean);
 
     for (const text of lines) {
         const p = document.createElement("p");
@@ -146,6 +156,21 @@ async function postAttack(playerIndex, card) {
     return true;
 }
 
+async function postThrow(playerIndex, card) {
+    const res = await fetch('/api/board/throw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerIndex, card }),
+    });
+    if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error ?? 'Nie można dorzucić');
+        return false;
+    }
+    pickingDefenseCard = false;
+    return true;
+}
+
 async function postDefend(playerIndex, card) {
     const res = await fetch('/api/board/defend', {
         method: 'POST',
@@ -185,9 +210,17 @@ function renderPlayers(players){
         hand.className = 'hand';
         hand.replaceChildren();
 
+        const tableRanks = gameInfo?.tableRanks ?? [];
+
         const showAttack =
             gameInfo?.phase === 'attack' &&
             gameInfo?.attackerIndex === currentPlayerIndex &&
+            gameInfo?.currentPlayerIndex === currentPlayerIndex &&
+            (gameInfo?.attackCount ?? 0) === 0;
+
+        const showThrow =
+            gameInfo?.phase === 'throw' &&
+            gameInfo?.defenderIndex !== currentPlayerIndex &&
             gameInfo?.currentPlayerIndex === currentPlayerIndex;
 
         const showPickDefense =
@@ -207,6 +240,18 @@ function renderPlayers(players){
                 btn.textContent = 'Rzuć';
                 btn.addEventListener('click', async () => {
                     const ok = await postAttack(currentPlayerIndex, { s, r });
+                    if (ok) await refreshBoard();
+                });
+                card.appendChild(document.createTextNode(' '));
+                card.appendChild(btn);
+            }
+
+            if (showThrow && tableRanks.includes(r)) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = 'Dorzuć';
+                btn.addEventListener('click', async () => {
+                    const ok = await postThrow(currentPlayerIndex, { s, r });
                     if (ok) await refreshBoard();
                 });
                 card.appendChild(document.createTextNode(' '));
@@ -247,7 +292,10 @@ function renderPlayers(players){
             section.appendChild(cancel);
         }
 
-        if (showDefendActions && gameInfo?.canEndDefense) {
+        if (
+            gameInfo?.defenderIndex === currentPlayerIndex &&
+            gameInfo?.canEndDefense
+        ) {
             const endBtn = document.createElement('button');
             endBtn.type = 'button';
             endBtn.textContent = 'Zakończ obronę';
