@@ -9,13 +9,13 @@ let pickingDefenseCard = false;
 async function loadTurn() {
     try {
         const res = await fetch('/api/board/turn')
-        if (!res.ok) throw new Error('HTTP ${res.status}');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const turn = await res.json();
         renderTurn(turn)
     } catch (err) {
         turnDiv.textContent = "Turn not loaded";
         console.error(err);
-    }    
+    }
 }
 
 function renderTurn(turn){
@@ -88,7 +88,7 @@ function renderTable(info) {
 
     const defenderTurn =
         info.phase === 'defend' &&
-        gameInfo?.defenderIndex === gameInfo?.currentPlayerIndex;
+        info.defenderIndex === info.currentPlayerIndex;
 
     for (let i = 0; i < attacks.length; i++) {
         const li = document.createElement('li');
@@ -171,12 +171,10 @@ function renderPlayers(players){
     if (players.length === 0) {
         playersDiv.textContent = 'No players';
         return;
-    } 
-
-    let playerIndex = 0;
+    }
 
     for (const player of players) {
-        const currentPlayerIndex = playerIndex;
+        const currentPlayerIndex = player.index;
         const section = document.createElement('section');
         section.className = 'player'
 
@@ -266,8 +264,6 @@ function renderPlayers(players){
         }
 
         playersDiv.appendChild(section)
-
-        playerIndex++;
     }
 }
 

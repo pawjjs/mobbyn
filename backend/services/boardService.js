@@ -4,7 +4,12 @@ const DurenGame = new Duren();
 
 export const gettAll = () => DurenGame.playDeck;
 
-export const getPlayers = () => DurenGame.playersLeft;
+export const getPlayers = () =>
+    DurenGame.playersLeft.map((player, index) => ({
+        index,
+        name: player.name,
+        hand: [...player.hand],
+    }));
 
 export const getTurn = () => ({
     index: DurenGame.currentPlayerIndex,

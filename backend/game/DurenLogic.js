@@ -25,7 +25,6 @@ export default class Duren {
         this.deal();
         this.attackerIndex = this.currentPlayerIndex;
         this.defenderIndex = this.nextPlayer(this.currentPlayerIndex);
-        
     }
 
     getCurrentPlayer() {
@@ -106,9 +105,9 @@ export default class Duren {
     }
 
     shuffle(_deck) {
-        for (let i = 0; i < _deck.length - 1; i++){
-            let j = Math.floor(Math.random()*52);
-            let tmp = _deck[i];
+        for (let i = 0; i < _deck.length - 1; i++) {
+            const j = Math.floor(Math.random() * 52);
+            const tmp = _deck[i];
             _deck[i] = _deck[j];
             _deck[j] = tmp;
         }
@@ -216,7 +215,7 @@ export default class Duren {
 
         this.phase = "attack";
         this.currentPlayerIndex = this.nextPlayer(this.defenderIndex);
-        this.attackerIndex = this.currentPlayerIndex ;
+        this.attackerIndex = this.currentPlayerIndex;
         this.defenderIndex = this.nextPlayer(this.attackerIndex);
         return true;
     }
