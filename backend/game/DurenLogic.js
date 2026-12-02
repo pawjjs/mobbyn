@@ -24,6 +24,7 @@ function createTurn() {
         defenderIndex: 0,
         attackStack: [],
         defenceStack: [],
+        contribOrder: [],
     };
 }
 
@@ -100,6 +101,10 @@ export default class Duren {
 
     get defenceStack() {
         return this.turn.defenceStack;
+    }
+
+    get contribOrder() {
+        return this.turn.contribOrder;
     }
 
     // Stan partii
@@ -242,6 +247,32 @@ export default class Duren {
     clearTurnTable() {
         this.attackStack.length = 0;
         this.defenceStack.length = 0;
+        this.contribOrder.length = 0;
+    }
+
+    recordContrib(playerIndex) {
+        this.contribOrder.push(playerIndex);
+    }
+
+    buildDrawOrder(defended) {
+        const order = [...this.contribOrder];
+        if (defended) order.push(this.defenderIndex);
+        return order;
+    }
+
+    drawPlayerUpToHandSize(player) {
+        while (player.hand.length < HAND_SIZE && this.playDeck.length > 0) {
+            const drawn = this.drawFromDeck();
+            if (drawn) player.hand.push(drawn);
+        }
+    }
+
+    drawToSix(defended) {
+        if (!defended) return;
+        for (const playerIndex of this.buildDrawOrder(defended)) {
+            const player = this.playerAt(playerIndex);
+            if (player) this.drawPlayerUpToHandSize(player);
+        }
     }
 
     addAttackCard(card) {
@@ -308,6 +339,7 @@ export default class Duren {
         this.attackerIndex = this.currentPlayerIndex;
         this.defenderIndex = this.nextPlayer(this.attackerIndex);
 
+        this.recordContrib(this.attackerIndex);
         this.addAttackCard(played);
         this.phase = "defend";
         this.currentPlayerIndex = this.defenderIndex;
@@ -321,6 +353,7 @@ export default class Duren {
         const played = this.removeFromHand(player, card);
         if (!played) return false;
 
+        this.recordContrib(playerIndex);
         this.addAttackCard(played);
         return true;
     }
@@ -357,6 +390,7 @@ export default class Duren {
         }
 
         const winner = this.defenderIndex;
+        this.drawToSix(true);
         this.clearTurnTable();
         this.phase = "attack";
         this.currentPlayerIndex = winner;
@@ -375,6 +409,7 @@ export default class Duren {
             ...this.attackStack,
             ...this.defenceStack.filter((c) => c != null)
         );
+        this.drawToSix(false);
         this.clearTurnTable();
 
         this.phase = "attack";
