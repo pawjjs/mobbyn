@@ -9,8 +9,18 @@ router.get('/players', controller.getPlayers);
 
 router.get('/turn', controller.getTurn);
 
-router.post('/turn/skip/:index', controller.skipTurn);
+router.get('/info', controller.getInfo);
 
-router.post('/turn/discar/:index', controller.discardAndDraw);
+router.post('/reset', controller.resetGame);
+
+router.post('/attack', controller.attackCard);
+
+router.post('/throw', controller.throwCard);
+
+router.post('/defend', controller.defendCard);
+
+router.post('/defense/end', controller.endDefense);
+
+router.post('/defense/surrender', controller.surrenderDefense);
 
 export default router;
