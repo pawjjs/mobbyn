@@ -4,28 +4,24 @@ import NotFound from '@/views/NotFound.vue'
 import LoginView from '@/views/auth/LoginView.vue'
 
 const routes = [
-  {
-    path: '/',
-    name: 'Home',
-    component: HomeView
+  { 
+    path: '/', name: 'Home', component: HomeView
   },
 
-  {
-    path: '/login',
-    name: 'Login',
-    component: () => import("../views/auth/LoginView.vue")
+  { 
+    path: '/game', name: 'Game', component: () => import("../views/GameView.vue")
   },
 
-  {
-    path: '/register',
-    name: 'Register',
-    component: () => import("../views/auth/RegisterView.vue")
+  { 
+    path: '/login', name: 'Login', component: () => import("../views/auth/LoginView.vue")
   },
 
-  {
-    path: '/:pathMatch(.*)*',
-    name: "NotFound",
-    component: NotFound
+  { 
+    path: '/register', name: 'Register', component: () => import("../views/auth/RegisterView.vue")
+  },
+
+  { 
+    path: '/:pathMatch(.*)*', name: "NotFound", component: NotFound
   }
 ]
 
