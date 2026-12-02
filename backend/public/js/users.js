@@ -35,8 +35,32 @@ function renderUsers(users) {
             data.append(dt, dd);
         }
 
-        section.append(name, data);
+        const add_btn = document.createElement('button')
+        add_btn.className = 'add_btn'
+        add_btn.textContent = '+'
+        add_btn.addEventListener('click', () => changePoints(user.id, 10));
+
+        const sub_btn = document.createElement('button')
+        sub_btn.className = 'sub_btn'
+        sub_btn.textContent = '-'
+        sub_btn.addEventListener('click', () => changePoints(user.id, -10));
+        
+        section.append(name, data, add_btn, sub_btn);
         usersDiv.appendChild(section);
+    }
+}
+
+async function changePoints(userId, value) {
+        try {
+         const res = await fetch(`/api/users/${userId}/points`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ value }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await loadUsers();
+    } catch (err) {
+        console.error('discard failed:', err);
     }
 }
 

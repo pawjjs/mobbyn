@@ -11,3 +11,21 @@ export const showUsers = (req, res) => {
 export const getUsers = async (req, res) => {
     res.json(await userService.getUsersDB());
 }
+
+const allowedValues = [10, -10];
+
+export const changePoints = async (req, res) => {
+    try {
+        const { value } = req.body;
+        if (!allowedValues.includes(value)) {
+            return res.status(400).json({ error: 'Invalid value' });
+        }
+
+        const user = await userService.changePointsDB(req.params.id, value);
+        if (!user) return res.status(404).json({ error: 'User not found' });
+
+        res.json(user);
+    } catch (err) {
+        next(err);
+    }
+};
