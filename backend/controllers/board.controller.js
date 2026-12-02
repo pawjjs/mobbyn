@@ -52,22 +52,17 @@ export const throwCard = (req, res) => {
     res.json(info);
 };
 
-export const beginDefend = (req, res) => {
-    const playerIndex = Number(req.body?.playerIndex);
-    const info = boardService.beginDefend(playerIndex);
-    if (info === null) {
-        return res.status(403).json({ error: "Nie można rozpocząć obrony" });
-    }
-    res.json(info);
-};
-
 export const defendCard = (req, res) => {
     const playerIndex = Number(req.body?.playerIndex);
+    const attackIndex = Number(req.body?.attackIndex);
     const card = req.body?.card;
     if (!card?.s || !card?.r) {
         return res.status(400).json({ error: "Brak karty" });
     }
-    const info = boardService.defendCard(playerIndex, card);
+    if (Number.isNaN(attackIndex)) {
+        return res.status(400).json({ error: "Brak indeksu ataku" });
+    }
+    const info = boardService.defendCard(playerIndex, card, attackIndex);
     if (info === null) {
         return res.status(403).json({ error: "Nie można obronić (tura lub karta)" });
     }

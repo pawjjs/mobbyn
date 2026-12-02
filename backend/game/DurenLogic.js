@@ -148,10 +148,9 @@ export default class Duren {
             table: this.tableView(),
             maxAttacks: MAX_ATTACKS,
             attackCount: this.attackStack.length,
-            defenceCount: this.defenceStack.length,
+            defenceCount: this.defenceStack.filter((d) => d != null).length,
             tableRanks: this.tableRanks(),
             canEndDefense: this.allDefended(),
-            canBeginDefend: this.phase === "throw" && this.hasOpenAttack(),
         };
     }
 
@@ -245,20 +244,20 @@ export default class Duren {
         this.defenceStack.length = 0;
     }
 
+    addAttackCard(card) {
+        this.attackStack.push(card);
+        this.defenceStack.push(null);
+    }
+
     hasOpenAttack() {
-        return this.attackStack.length > this.defenceStack.length;
+        return this.attackStack.some((_, i) => this.defenceStack[i] == null);
     }
 
     allDefended() {
         return (
             this.attackStack.length > 0 &&
-            this.attackStack.length === this.defenceStack.length
+            this.attackStack.every((_, i) => this.defenceStack[i] != null)
         );
-    }
-
-    openAttackCard() {
-        if (!this.hasOpenAttack()) return null;
-        return this.attackStack[this.defenceStack.length];
     }
 
     tableRanks() {
@@ -267,7 +266,7 @@ export default class Duren {
             if (!ranks.includes(card.r)) ranks.push(card.r);
         }
         for (const card of this.defenceStack) {
-            if (!ranks.includes(card.r)) ranks.push(card.r);
+            if (card && !ranks.includes(card.r)) ranks.push(card.r);
         }
         return ranks;
     }
@@ -277,7 +276,7 @@ export default class Duren {
     }
 
     canThrowIn(card, playerIndex) {
-        if (this.phase !== "throw") return false;
+        if (this.phase !== "defend") return false;
         if (playerIndex === this.defenderIndex) return false;
         if (this.attackStack.length === 0) return false;
         if (this.attackStack.length >= MAX_ATTACKS) return false;
@@ -287,12 +286,7 @@ export default class Duren {
 
     afterAllDefended() {
         if (!this.allDefended()) return;
-        if (this.attackStack.length >= MAX_ATTACKS) {
-            this.phase = "defend";
-            this.currentPlayerIndex = this.defenderIndex;
-            return;
-        }
-        this.phase = "throw";
+        this.phase = "defend";
         this.currentPlayerIndex = this.defenderIndex;
     }
 
@@ -314,7 +308,7 @@ export default class Duren {
         this.attackerIndex = this.currentPlayerIndex;
         this.defenderIndex = this.nextPlayer(this.attackerIndex);
 
-        this.attackStack.push(played);
+        this.addAttackCard(played);
         this.phase = "defend";
         this.currentPlayerIndex = this.defenderIndex;
         return true;
@@ -327,24 +321,18 @@ export default class Duren {
         const played = this.removeFromHand(player, card);
         if (!played) return false;
 
-        this.attackStack.push(played);
+        this.addAttackCard(played);
         return true;
     }
 
-    beginDefend() {
-        if (this.phase !== "throw") return false;
-        if (!this.hasOpenAttack()) return false;
-        this.phase = "defend";
-        this.currentPlayerIndex = this.defenderIndex;
-        return true;
-    }
-
-    defend(card) {
+    defend(card, attackIndex) {
         if (this.phase !== "defend") return false;
         if (this.currentPlayerIndex !== this.defenderIndex) return false;
+        if (attackIndex == null || attackIndex < 0) return false;
+        if (attackIndex >= this.attackStack.length) return false;
+        if (this.defenceStack[attackIndex] != null) return false;
 
-        const attackCard = this.openAttackCard();
-        if (!attackCard) return false;
+        const attackCard = this.attackStack[attackIndex];
 
         const player = this.getDefender();
         const played = this.removeFromHand(player, card);
@@ -354,7 +342,7 @@ export default class Duren {
             return false;
         }
 
-        this.defenceStack.push(played);
+        this.defenceStack[attackIndex] = played;
         this.afterAllDefended();
         return true;
     }
@@ -383,7 +371,10 @@ export default class Duren {
         if (this.attackStack.length === 0) return false;
 
         const defender = this.getDefender();
-        defender.hand.push(...this.attackStack, ...this.defenceStack);
+        defender.hand.push(
+            ...this.attackStack,
+            ...this.defenceStack.filter((c) => c != null)
+        );
         this.clearTurnTable();
 
         this.phase = "attack";

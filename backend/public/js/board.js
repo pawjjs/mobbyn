@@ -5,6 +5,7 @@ const playersDiv = document.getElementById("players")
 
 let gameInfo = null;
 let pickingDefenseCard = false;
+let pickingDefenseAttackIndex = null;
 
 async function loadTurn() {
     try {
@@ -40,7 +41,10 @@ async function loadInfo() {
         const info = await res.json();
         const prevPhase = gameInfo?.phase;
         gameInfo = info;
-        if (prevPhase !== info.phase) pickingDefenseCard = false;
+        if (prevPhase !== info.phase) {
+            pickingDefenseCard = false;
+            pickingDefenseAttackIndex = null;
+        }
         renderInfo(info);
         renderTable(info);
     } catch (err) {
@@ -60,13 +64,7 @@ function renderInfo(info) {
     const lines = [
         `Kozyr: ${info.kozyr ?? "-"}`,
         `Kart w talii: ${info.remainingCards}`,
-        `Faza: ${
-            info.phase === 'defend'
-                ? 'obrona'
-                : info.phase === 'throw'
-                  ? 'dorzucanie'
-                  : 'atak'
-        }`,
+        `Faza: ${info.phase === 'defend' ? 'obrona (można dorzucać)' : 'atak'}`,
         `Atakujący: ${info.attacker ?? "-"}`,
         `Obrońca: ${info.defender ?? "-"}`,
         `Atak na stole: ${info.attackCount ?? 0}/${info.maxAttacks ?? 6}`,
@@ -109,12 +107,14 @@ function renderTable(info) {
 
         li.textContent = text;
 
-        if (!def && defenderTurn && i === defences.length) {
+        if (!def && defenderTurn) {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.textContent = 'Broń';
+            const attackIndex = i;
             btn.addEventListener('click', () => {
                 pickingDefenseCard = true;
+                pickingDefenseAttackIndex = attackIndex;
                 renderInfo(info);
                 loadPlayers();
             });
@@ -168,25 +168,11 @@ async function postThrow(playerIndex, card) {
     return true;
 }
 
-async function postBeginDefend(playerIndex) {
-    const res = await fetch('/api/board/defense/begin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ playerIndex }),
-    });
-    if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        alert(data.error ?? 'Nie można rozpocząć obrony');
-        return false;
-    }
-    return true;
-}
-
-async function postDefend(playerIndex, card) {
+async function postDefend(playerIndex, card, attackIndex) {
     const res = await fetch('/api/board/defend', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ playerIndex, card }),
+        body: JSON.stringify({ playerIndex, card, attackIndex }),
     });
     if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -194,6 +180,7 @@ async function postDefend(playerIndex, card) {
         return false;
     }
     pickingDefenseCard = false;
+    pickingDefenseAttackIndex = null;
     return true;
 }
 
@@ -230,11 +217,14 @@ function renderPlayers(players){
             (gameInfo?.attackCount ?? 0) === 0;
 
         const showThrow =
-            gameInfo?.phase === 'throw' &&
-            gameInfo?.defenderIndex !== currentPlayerIndex;
+            gameInfo?.phase === 'defend' &&
+            gameInfo?.defenderIndex !== currentPlayerIndex &&
+            (gameInfo?.attackCount ?? 0) > 0 &&
+            (gameInfo?.attackCount ?? 0) < (gameInfo?.maxAttacks ?? 6);
 
         const showPickDefense =
             pickingDefenseCard &&
+            pickingDefenseAttackIndex != null &&
             gameInfo?.phase === 'defend' &&
             gameInfo?.defenderIndex === currentPlayerIndex &&
             gameInfo?.currentPlayerIndex === currentPlayerIndex;
@@ -273,7 +263,11 @@ function renderPlayers(players){
                 btn.type = 'button';
                 btn.textContent = 'Obron się';
                 btn.addEventListener('click', async () => {
-                    const ok = await postDefend(currentPlayerIndex, { s, r });
+                    const ok = await postDefend(
+                        currentPlayerIndex,
+                        { s, r },
+                        pickingDefenseAttackIndex
+                    );
                     if (ok) await refreshBoard();
                 });
                 card.appendChild(document.createTextNode(' '));
@@ -296,24 +290,11 @@ function renderPlayers(players){
             cancel.textContent = 'Anuluj';
             cancel.addEventListener('click', () => {
                 pickingDefenseCard = false;
+                pickingDefenseAttackIndex = null;
                 loadInfo();
                 loadPlayers();
             });
             section.appendChild(cancel);
-        }
-
-        if (
-            gameInfo?.defenderIndex === currentPlayerIndex &&
-            gameInfo?.canBeginDefend
-        ) {
-            const beginBtn = document.createElement('button');
-            beginBtn.type = 'button';
-            beginBtn.textContent = 'Zacznij obronę';
-            beginBtn.addEventListener('click', async () => {
-                const ok = await postBeginDefend(currentPlayerIndex);
-                if (ok) await refreshBoard();
-            });
-            section.appendChild(beginBtn);
         }
 
         if (

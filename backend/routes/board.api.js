@@ -17,8 +17,6 @@ router.post('/attack', controller.attackCard);
 
 router.post('/throw', controller.throwCard);
 
-router.post('/defense/begin', controller.beginDefend);
-
 router.post('/defend', controller.defendCard);
 
 router.post('/defense/end', controller.endDefense);
