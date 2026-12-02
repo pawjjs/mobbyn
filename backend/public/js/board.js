@@ -70,10 +70,7 @@ function renderInfo(info) {
         `Atakujący: ${info.attacker ?? "-"}`,
         `Obrońca: ${info.defender ?? "-"}`,
         `Atak na stole: ${info.attackCount ?? 0}/${info.maxAttacks ?? 6}`,
-        (info.tableRanks?.length ?? 0) > 0
-            ? `Rangi na stole: ${info.tableRanks.join(", ")}`
-            : null,
-    ].filter(Boolean);
+    ];
 
     for (const text of lines) {
         const p = document.createElement("p");
@@ -171,6 +168,20 @@ async function postThrow(playerIndex, card) {
     return true;
 }
 
+async function postBeginDefend(playerIndex) {
+    const res = await fetch('/api/board/defense/begin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerIndex }),
+    });
+    if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error ?? 'Nie można rozpocząć obrony');
+        return false;
+    }
+    return true;
+}
+
 async function postDefend(playerIndex, card) {
     const res = await fetch('/api/board/defend', {
         method: 'POST',
@@ -220,8 +231,7 @@ function renderPlayers(players){
 
         const showThrow =
             gameInfo?.phase === 'throw' &&
-            gameInfo?.defenderIndex !== currentPlayerIndex &&
-            gameInfo?.currentPlayerIndex === currentPlayerIndex;
+            gameInfo?.defenderIndex !== currentPlayerIndex;
 
         const showPickDefense =
             pickingDefenseCard &&
@@ -290,6 +300,20 @@ function renderPlayers(players){
                 loadPlayers();
             });
             section.appendChild(cancel);
+        }
+
+        if (
+            gameInfo?.defenderIndex === currentPlayerIndex &&
+            gameInfo?.canBeginDefend
+        ) {
+            const beginBtn = document.createElement('button');
+            beginBtn.type = 'button';
+            beginBtn.textContent = 'Zacznij obronę';
+            beginBtn.addEventListener('click', async () => {
+                const ok = await postBeginDefend(currentPlayerIndex);
+                if (ok) await refreshBoard();
+            });
+            section.appendChild(beginBtn);
         }
 
         if (

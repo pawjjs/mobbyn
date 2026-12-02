@@ -4,18 +4,14 @@ export function rankValue(rank) {
     return RANKS.indexOf(rank);
 }
 
-export function isTrump(card, trumpSuit) {
-    return card?.s === trumpSuit;
+export function isKozyr(card, kozyrS) {
+    return card?.s === kozyrS;
 }
 
-/** Czy `defence` bije `attack` przy danym kolorze kozra. */
-export function canBeat(attack, defence, trumpSuit) {
+export function canBeat(attack, defence, kozyrSuit) {
     if (!attack || !defence) return false;
 
-    const attackIsTrump = isTrump(attack, trumpSuit);
-    const defenceIsTrump = isTrump(defence, trumpSuit);
-
-    if (!attackIsTrump && defenceIsTrump) return true;
+    if (!isKozyr(attack, kozyrSuit) && isKozyr(defence, kozyrSuit)) return true;
     if (attack.s === defence.s) {
         return rankValue(attack.r) < rankValue(defence.r);
     }

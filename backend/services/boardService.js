@@ -32,10 +32,15 @@ export const attackCard = (playerIndex, card) => {
 };
 
 export const throwCard = (playerIndex, card) => {
-    if (playerIndex !== DurenGame.currentPlayerIndex || DurenGame.phase !== "throw") {
-        return null;
-    }
-    if (!DurenGame.throwIn(card)) return null;
+    if (DurenGame.phase !== "throw") return null;
+    if (playerIndex === DurenGame.defenderIndex) return null;
+    if (!DurenGame.throwIn(card, playerIndex)) return null;
+    return getInfo();
+};
+
+export const beginDefend = (playerIndex) => {
+    if (playerIndex !== DurenGame.defenderIndex) return null;
+    if (!DurenGame.beginDefend()) return null;
     return getInfo();
 };
 

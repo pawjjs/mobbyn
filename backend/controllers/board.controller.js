@@ -52,6 +52,15 @@ export const throwCard = (req, res) => {
     res.json(info);
 };
 
+export const beginDefend = (req, res) => {
+    const playerIndex = Number(req.body?.playerIndex);
+    const info = boardService.beginDefend(playerIndex);
+    if (info === null) {
+        return res.status(403).json({ error: "Nie można rozpocząć obrony" });
+    }
+    res.json(info);
+};
+
 export const defendCard = (req, res) => {
     const playerIndex = Number(req.body?.playerIndex);
     const card = req.body?.card;

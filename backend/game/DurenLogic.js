@@ -151,6 +151,7 @@ export default class Duren {
             defenceCount: this.defenceStack.length,
             tableRanks: this.tableRanks(),
             canEndDefense: this.allDefended(),
+            canBeginDefend: this.phase === "throw" && this.hasOpenAttack(),
         };
     }
 
@@ -275,14 +276,13 @@ export default class Duren {
         return this.tableRanks().includes(rank);
     }
 
-    canThrowIn(card) {
+    canThrowIn(card, playerIndex) {
         if (this.phase !== "throw") return false;
-        if (this.currentPlayerIndex === this.defenderIndex) return false;
-        if (this.hasOpenAttack() || !this.allDefended()) return false;
+        if (playerIndex === this.defenderIndex) return false;
         if (this.attackStack.length === 0) return false;
         if (this.attackStack.length >= MAX_ATTACKS) return false;
         if (!card?.r || !this.rankAlreadyOnTable(card.r)) return false;
-        return true;
+        return this.playerAt(playerIndex) != null;
     }
 
     afterAllDefended() {
@@ -293,7 +293,7 @@ export default class Duren {
             return;
         }
         this.phase = "throw";
-        this.currentPlayerIndex = this.attackerIndex;
+        this.currentPlayerIndex = this.defenderIndex;
     }
 
     canBeat(attack, defence) {
@@ -320,14 +320,20 @@ export default class Duren {
         return true;
     }
 
-    throwIn(card) {
-        if (!this.canThrowIn(card)) return false;
+    throwIn(card, playerIndex) {
+        if (!this.canThrowIn(card, playerIndex)) return false;
 
-        const player = this.playerAt(this.currentPlayerIndex);
+        const player = this.playerAt(playerIndex);
         const played = this.removeFromHand(player, card);
         if (!played) return false;
 
         this.attackStack.push(played);
+        return true;
+    }
+
+    beginDefend() {
+        if (this.phase !== "throw") return false;
+        if (!this.hasOpenAttack()) return false;
         this.phase = "defend";
         this.currentPlayerIndex = this.defenderIndex;
         return true;
