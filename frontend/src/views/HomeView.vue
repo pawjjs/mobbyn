@@ -4,7 +4,7 @@
             DUREŃ
         </h2>
         
-        <button class="px-4 py-2 font-bold bg-sky-300 rounded-lg cursor-pointer hover:bg-sky-500 transition-all">
+        <button @click="router.push('/game')" class="px-4 py-2 font-bold bg-sky-300 rounded-lg cursor-pointer hover:bg-sky-500 transition-all">
             Zagraj
         </button>
 
