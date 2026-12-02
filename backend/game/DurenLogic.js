@@ -3,29 +3,114 @@ import { HAND_SIZE, MAX_ATTACKS } from "./constants.js";
 import { canBeat as cardCanBeat } from "./cardRules.js";
 import { buildDeck, shuffleDeck } from "./deck.js";
 
+function createMatch(playerNames) {
+    const players = playerNames.map((name) => new Player(name));
+    return {
+        players,
+        playersLeft: players,
+        deck: {
+            playDeck: [],
+            remainingCards: 0,
+            kozyr: null,
+        },
+    };
+}
+
+function createTurn() {
+    return {
+        phase: "attack",
+        currentPlayerIndex: 0,
+        attackerIndex: 0,
+        defenderIndex: 0,
+        attackStack: [],
+        defenceStack: [],
+    };
+}
+
 export default class Duren {
     constructor() {
-        this.players = ["Bert", "Hubert", "Bubi"].map((name) => new Player(name));
-        this.playersLeft = this.players;
-
-        this.currentPlayerIndex = 0;
-        this.attackerIndex = 0;
-        this.defenderIndex = 0;
-        this.phase = "attack";
-
-        this.playDeck = [];
-        this.remainingCards = 0;
-        this.kozyrCard = null;
-        this.kozyr = null;
-
-        this.attackStack = [];
-        this.defenceStack = [];
-        this.table = [this.attackStack, this.defenceStack];
-
+        this.match = createMatch(["Bert", "Hubert", "Bubi"]);
+        this.turn = createTurn();
         this.firstRound();
     }
 
+    // G;S; Gracze
+
+    get players() {
+        return this.match.players;
+    }
+
+    get playersLeft() {
+        return this.match.playersLeft;
+    }
+
+    set playersLeft(value) {
+        this.match.playersLeft = value;
+    }
+
+    get currentPlayerIndex() {
+        return this.turn.currentPlayerIndex;
+    }
+
+    set currentPlayerIndex(value) {
+        this.turn.currentPlayerIndex = value;
+    }
+
+    get attackerIndex() {
+        return this.turn.attackerIndex;
+    }
+
+    set attackerIndex(value) {
+        this.turn.attackerIndex = value;
+    }
+
+    get defenderIndex() {
+        return this.turn.defenderIndex;
+    }
+
+    set defenderIndex(value) {
+        this.turn.defenderIndex = value;
+    }
+
+    // G;S; Talia
+
+    get playDeck() {
+        return this.match.deck.playDeck;
+    }
+
+    get remainingCards() {
+        return this.match.deck.remainingCards;
+    }
+
+    set remainingCards(value) {
+        this.match.deck.remainingCards = value;
+    }
+
+    get kozyr() {
+        return this.match.deck.kozyr;
+    }
+
+    set kozyr(value) {
+        this.match.deck.kozyr = value;
+    }
+
+    get attackStack() {
+        return this.turn.attackStack;
+    }
+
+    get defenceStack() {
+        return this.turn.defenceStack;
+    }
+
     // Stan partii
+
+    get phase() {
+        return this.turn.phase;
+    }
+
+    set phase(value) {
+        this.turn.phase = value;
+    }
 
     firstRound() {
         this.shuffleAndDeal();
@@ -38,17 +123,20 @@ export default class Duren {
             player.hand.length = 0;
         }
         this.playersLeft = this.players;
-        this.currentPlayerIndex = 0;
-        this.phase = "attack";
-        this.clearTable();
+        this.clearTurnTable();
+        this.turn = createTurn();
         this.firstRound();
+    }
+
+    tableView() {
+        return [this.attackStack, this.defenceStack];
     }
 
     getInfo() {
         const current = this.getCurrentPlayer();
         return {
             kozyr: this.kozyr,
-            kozyrCard: this.kozyrCard,
+            kozyrCard: this.playDeck[0] ?? null,
             remainingCards: this.remainingCards,
             currentPlayerIndex: this.currentPlayerIndex,
             currentPlayer: current?.name ?? null,
@@ -57,11 +145,11 @@ export default class Duren {
             defenderIndex: this.defenderIndex,
             defender: this.getDefender()?.name ?? null,
             phase: this.phase,
-            table: this.table,
+            table: this.tableView(),
             maxAttacks: MAX_ATTACKS,
             attackCount: this.attackStack.length,
             defenceCount: this.defenceStack.length,
-            tableRanks: [...this.ranksOnTable()],
+            tableRanks: this.tableRanks(),
             canEndDefense: this.allDefended(),
         };
     }
@@ -74,7 +162,7 @@ export default class Duren {
         return false;
     }
 
-    // Gracze 
+    // Gracze
 
     getCurrentPlayer() {
         return this.playerAt(this.currentPlayerIndex);
@@ -117,16 +205,43 @@ export default class Duren {
         return player.hand.splice(index, 1)[0];
     }
 
-    // Stół
+    // Talia
 
-    updateTable() {
-        this.table = [this.attackStack, this.defenceStack];
+    getKozyrFromDeck() {
+        const trump = this.playDeck[0];
+        if (!trump) return;
+        this.kozyr = trump.s;
     }
 
-    clearTable() {
+    shuffleAndDeal() {
+        const deck = buildDeck();
+        shuffleDeck(deck);
+        this.match.deck.playDeck = deck;
+        this.remainingCards = deck.length;
+        this.getKozyrFromDeck();
+        this.dealHands();
+    }
+
+    drawFromDeck() {
+        if (this.playDeck.length === 0) return null;
+        this.remainingCards--;
+        return this.playDeck.pop();
+    }
+
+    dealHands() {
+        for (let i = 0; i < HAND_SIZE; i++) {
+            for (const player of this.players) {
+                const drawn = this.drawFromDeck();
+                if (drawn) player.hand.push(drawn);
+            }
+        }
+    }
+
+    // Tura
+
+    clearTurnTable() {
         this.attackStack.length = 0;
         this.defenceStack.length = 0;
-        this.updateTable();
     }
 
     hasOpenAttack() {
@@ -145,15 +260,19 @@ export default class Duren {
         return this.attackStack[this.defenceStack.length];
     }
 
-    ranksOnTable() {
-        const ranks = new Set();
-        for (const card of this.attackStack) ranks.add(card.r);
-        for (const card of this.defenceStack) ranks.add(card.r);
+    tableRanks() {
+        const ranks = [];
+        for (const card of this.attackStack) {
+            if (!ranks.includes(card.r)) ranks.push(card.r);
+        }
+        for (const card of this.defenceStack) {
+            if (!ranks.includes(card.r)) ranks.push(card.r);
+        }
         return ranks;
     }
 
     rankAlreadyOnTable(rank) {
-        return this.ranksOnTable().has(rank);
+        return this.tableRanks().includes(rank);
     }
 
     canThrowIn(card) {
@@ -181,42 +300,8 @@ export default class Duren {
         return cardCanBeat(attack, defence, this.kozyr);
     }
 
-    // Talia
-    
-    getKozyrFromDeck() {
-        if (this.playDeck.length === 0) return;
-        this.kozyrCard = this.playDeck[0];
-        this.kozyr = this.kozyrCard.s;
-    }
-
-    shuffleAndDeal() {
-        const deck = buildDeck();
-        shuffleDeck(deck);
-        this.playDeck = deck;
-        this.remainingCards = deck.length;
-        this.getKozyrFromDeck();
-        this.dealHands();
-    }
-
-    drawFromDeck() {
-        if (this.playDeck.length === 0) return null;
-        if (this.playDeck.length === 1) this.kozyrCard = null;
-        this.remainingCards--;
-        return this.playDeck.pop();
-    }
-
-    dealHands() {
-        for (let i = 0; i < HAND_SIZE; i++) {
-            for (const player of this.players) {
-                const drawn = this.drawFromDeck();
-                if (drawn) player.hand.push(drawn);
-            }
-        }
-    }
-
     // Akcje
 
-    /** Pierwsza karta bójki – dowolna z ręki atakującego. */
     attack(card) {
         if (this.phase !== "attack") return false;
         if (this.currentPlayerIndex !== this.attackerIndex) return false;
@@ -230,13 +315,11 @@ export default class Duren {
         this.defenderIndex = this.nextPlayer(this.attackerIndex);
 
         this.attackStack.push(played);
-        this.updateTable();
         this.phase = "defend";
         this.currentPlayerIndex = this.defenderIndex;
         return true;
     }
 
-    /** Kolejne ataki w bójce – ranga karty musi być już na stole. */
     throwIn(card) {
         if (!this.canThrowIn(card)) return false;
 
@@ -245,7 +328,6 @@ export default class Duren {
         if (!played) return false;
 
         this.attackStack.push(played);
-        this.updateTable();
         this.phase = "defend";
         this.currentPlayerIndex = this.defenderIndex;
         return true;
@@ -267,19 +349,21 @@ export default class Duren {
         }
 
         this.defenceStack.push(played);
-        this.updateTable();
         this.afterAllDefended();
         return true;
     }
 
     endDefense() {
         if (!this.allDefended()) return false;
-        if (this.phase === "defend" && this.currentPlayerIndex !== this.defenderIndex) {
+        if (
+            this.phase === "defend" &&
+            this.currentPlayerIndex !== this.defenderIndex
+        ) {
             return false;
         }
 
         const winner = this.defenderIndex;
-        this.clearTable();
+        this.clearTurnTable();
         this.phase = "attack";
         this.currentPlayerIndex = winner;
         this.attackerIndex = winner;
@@ -294,7 +378,7 @@ export default class Duren {
 
         const defender = this.getDefender();
         defender.hand.push(...this.attackStack, ...this.defenceStack);
-        this.clearTable();
+        this.clearTurnTable();
 
         this.phase = "attack";
         this.currentPlayerIndex = this.nextPlayer(this.defenderIndex);
