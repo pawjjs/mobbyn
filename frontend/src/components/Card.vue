@@ -1,6 +1,6 @@
 <template>
 
-    <img :src="backgroundStyle" alt="" class="w-32 h-48 object-fit"/>
+    <img :src="backgroundStyle" alt="" class="w-16 h-24 object-fit"/>
 
 </template>
 
