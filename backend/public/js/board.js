@@ -63,7 +63,6 @@ function renderInfo(info) {
 
     const lines = [
         `Kozyr: ${info.kozyr ?? "-"}`,
-        `Kart w talii: ${info.remainingCards}`,
         `Faza: ${info.phase === 'defend' ? 'obrona (można dorzucać)' : 'atak'}`,
         `Atakujący: ${info.attacker ?? "-"}`,
         `Obrońca: ${info.defender ?? "-"}`,
@@ -75,6 +74,10 @@ function renderInfo(info) {
         p.textContent = text;
         infoDiv.appendChild(p);
     }
+
+    const deckP = document.createElement('p');
+    deckP.textContent = `Kart w talii: ${info.remainingCards ?? 0} — ${info.playDeck ?? ''}`;
+    infoDiv.appendChild(deckP);
 }
 
 function renderTable(info) {

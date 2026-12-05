@@ -143,6 +143,7 @@ export default class Duren {
             kozyr: this.kozyr,
             kozyrCard: this.playDeck[0] ?? null,
             remainingCards: this.remainingCards,
+            playDeck: this.playDeck.map((c) => "${c.s} ${c.r}").join(', '),
             currentPlayerIndex: this.currentPlayerIndex,
             currentPlayer: current?.name ?? null,
             attackerIndex: this.attackerIndex,
@@ -251,12 +252,14 @@ export default class Duren {
     }
 
     recordContrib(playerIndex) {
+        if (this.contribOrder.includes(playerIndex)) return;
         this.contribOrder.push(playerIndex);
     }
 
     buildDrawOrder(defended) {
-        const order = [...this.contribOrder];
-        if (defended) order.push(this.defenderIndex);
+        const finalDefender = this.defenderIndex;
+        const order = this.contribOrder.filter((idx) => idx !== finalDefender);
+        if (defended) order.push(finalDefender);
         return order;
     }
 
@@ -268,7 +271,6 @@ export default class Duren {
     }
 
     drawToSix(defended) {
-        if (!defended) return;
         for (const playerIndex of this.buildDrawOrder(defended)) {
             const player = this.playerAt(playerIndex);
             if (player) this.drawPlayerUpToHandSize(player);
