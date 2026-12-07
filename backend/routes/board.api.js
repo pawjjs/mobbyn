@@ -15,6 +15,8 @@ router.post('/reset', controller.resetGame);
 
 router.post('/attack', controller.attackCard);
 
+router.post('/pass', controller.passAttack);
+
 router.post('/throw', controller.throwCard);
 
 router.post('/defend', controller.defendCard);

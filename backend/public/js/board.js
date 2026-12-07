@@ -156,6 +156,22 @@ async function postAttack(playerIndex, card) {
     return true;
 }
 
+async function postPass(playerIndex, card) {
+    const res = await fetch('/api/board/pass', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerIndex, card }),
+    });
+    if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error ?? 'Nie można przesunąć ataku');
+        return false;
+    }
+    pickingDefenseCard = false;
+    pickingDefenseAttackIndex = null;
+    return true;
+}
+
 async function postThrow(playerIndex, card) {
     const res = await fetch('/api/board/throw', {
         method: 'POST',
@@ -232,6 +248,13 @@ function renderPlayers(players){
             gameInfo?.defenderIndex === currentPlayerIndex &&
             gameInfo?.currentPlayerIndex === currentPlayerIndex;
 
+        const showPass =
+            gameInfo?.phase === 'defend' &&
+            gameInfo?.defenderIndex === currentPlayerIndex &&
+            gameInfo?.currentPlayerIndex === currentPlayerIndex &&
+            !pickingDefenseCard &&
+            (gameInfo?.attackCount ?? 0) < (gameInfo?.maxAttacks ?? 6);
+
         for (const { s, r } of player.hand) {
             const card = document.createElement('li')
             card.className = `${s} ${r}`;
@@ -255,6 +278,18 @@ function renderPlayers(players){
                 btn.textContent = 'Dorzuć';
                 btn.addEventListener('click', async () => {
                     const ok = await postThrow(currentPlayerIndex, { s, r });
+                    if (ok) await refreshBoard();
+                });
+                card.appendChild(document.createTextNode(' '));
+                card.appendChild(btn);
+            }
+
+            if (showPass && tableRanks.includes(r)) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = 'Przesuń atak';
+                btn.addEventListener('click', async () => {
+                    const ok = await postPass(currentPlayerIndex, { s, r });
                     if (ok) await refreshBoard();
                 });
                 card.appendChild(document.createTextNode(' '));
