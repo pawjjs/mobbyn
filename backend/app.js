@@ -2,7 +2,7 @@ import express from "express";
 import path from "node:path";
 import cors from 'cors';
 import { createServer } from 'http'
-import { Server } from 'socket.io';
+import { WebSocketServer, WebSocket } from "ws";
 import { fileURLToPath } from "node:url";
 
 import indexRoutes from './routes/index.js'
@@ -42,52 +42,72 @@ app.use('/api/rooms', roomApiRoutes);
 
 
 const httpServer = createServer(app)
-const io = new Server(httpServer, {
-    cors: { origin: 'http://localhost:5173' },
-})
+const wss = new WebSocketServer({ server: httpServer })
+
+function broadcastToRoom(roomId, payload) {
+    const msg = JSON.stringify(payload)
+
+    wss.clients.forEach((client) => {
+        if(client.readyState === WebSocket.OPEN && client.roomId === roomId){
+            client.send(msg);
+        }
+    })
+}
+
+function broadcastToAll(payload){
+    const msg = JSON.stringify(payload);
+
+    wss.clients.forEach((client) => {
+        if (client.readyState === WebSocket.OPEN) {
+        client.send(msg);
+        }
+    });
+}
 
 
-io.on('connection', (socket) => {
-    const userId = socket.handshake.auth?.userId || `anon_${socket.id}`;
-    const username = socket.handshake.auth?.username || 'Gość';
+wss.on('connection', (ws) => {
 
-    console.log('socket connected', socket.id)
-
-    socket.on('room:join', ({ roomId }) => {
-        const { room, error } = joinRoom(roomId, {
-            userId,
-            username,
-            socketId: socket.id,
-        });
-
-        if (error) {
-            return socket.emit('room:error', { message: error });
+    ws.on('message', (raw) => {
+        let data;
+        try{
+            data = JSON.parse(raw.toString())
+        } catch {
+            return
         }
 
-        socket.join(roomId);
-        io.to(roomId).emit('room:state', serializeRoom(room));
-        io.emit('rooms:updated')
-    });
 
-    socket.on('room:leave', ({ roomId }) => {
-        socket.leave(roomId);
-        const updatedRoom = leaveRoom(roomId, userId);
-        if (updatedRoom) {
-            io.to(roomId).emit('room:state', serializeRoom(updatedRoom));
+        // wejście do pokoju
+        if(data.type === 'room:join'){
+            const { roomId, userId, username } = data
+            ws.userId = userId
+            ws.roomId = roomId
+
+            const { room, error } = joinRoom(roomId, { userId, username })
+
+            if(error) {
+                ws.send(JSON.stringify({ type: 'room:error', message: error }))
+                return
+            }
+
+            broadcastToRoom(roomId, { type: 'room:state', room: serializeRoom(room) })
+            broadcastToAll({ type: 'rooms:updated' })
         }
-        io.emit('rooms:updated')
-    });
 
-    socket.on('disconnect', () => {
-        // const found = findRoomBySocket(socket.id);
-        // if (!found) return;
-        // const updatedRoom = leaveRoom(found.room.id, userId);
-        // if (updatedRoom) {
-        // io.to(found.room.id).emit('room:state', serializeRoom(updatedRoom));
-        // }
-        // io.emit('rooms:updated')
-    });
+        //wyjście z pokoju
+        if(data.type === 'room:leave'){
+            const { roomId } = data;
+            const updatedRoom = leaveRoom(roomId, ws.userId)
+            ws.roomId = null
+
+            if (updatedRoom) {
+                broadcastToRoom(roomId, { type: 'room:state', room: serializeRoom(updatedRoom) });
+            }
+            broadcastToAll({ type: 'rooms:updated' });
+        }
+
+    })
 })
+
 
 
 httpServer.listen(PORT, () => {
