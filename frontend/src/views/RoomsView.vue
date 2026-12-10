@@ -32,15 +32,17 @@
 </template>
 
 <script setup>
-import {ref, onMounted} from 'vue'
+import {ref, onMounted, onUnmounted} from 'vue'
 import { useRouter } from 'vue-router';
 import { api } from '@/services/apiFetch';
-import { socket, connectSocket } from '../services/socket'
+// import { socket, connectSocket } from '../services/socket'
+import { connectWs, onWsMessage } from '../services/socket'
 import AvailableRoom from '@/components/AvailableRoom.vue';
 
 const router = useRouter()
 const rooms = ref([])
 const maxPlayers = ref(2)
+let stopListening = null
 
 
 const fetchRooms = async () => {
@@ -61,7 +63,17 @@ const createRoom = async () => {
 
 onMounted(() => {
     fetchRooms()
-    socket.on('rooms:updated', fetchRooms)
+    connectWs()
+    stopListening = onWsMessage((data) => {
+        if (data.type === 'rooms:updated') {
+            fetchRooms();
+        }
+    })
+    // socket.on('rooms:updated', fetchRooms)
+})
+
+onUnmounted(() => {
+    if (stopListening) stopListening();
 })
 
 

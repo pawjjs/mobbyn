@@ -20,7 +20,8 @@
 <script setup>
 import { useRoute, useRouter } from 'vue-router';
 import { ref, onMounted, onUnmounted } from 'vue'
-import { socket, connectSocket } from '../services/socket'
+import { getTempPlayer } from '@/tempPlayer';
+import { sendWs, onWsMessage } from '../services/socket'
 
 const route = useRoute()
 const router = useRouter()
@@ -28,35 +29,56 @@ const roomId = route.params.roomId
 
 const room = ref(null)
 const errorMsg = ref('')
+let stopListening = null
 
 
 
-function onRoomState(state) {
-  room.value = state;
-}
-
-function onRoomError(err) {
-  errorMsg.value = err.message;
-}
 
 function leaveRoom() {
-  socket.emit('room:leave', { roomId });
+  sendWs({ type: 'room:leave', roomId })
+  //socket.emit('room:leave', { roomId });
   router.push('/');
 }
 
 
-
 onMounted(() => {
-  connectSocket({ userId: 1, username: 'cosik' });
-  socket.on('room:state', onRoomState);
-  socket.on('room:error', onRoomError);
-  socket.emit('room:join', { roomId });
-});
+    const { userId, username } = getTempPlayer();
+
+    stopListening = onWsMessage((data) => {
+      if (data.type === 'room:state') {
+        room.value = data.room;
+      }
+      if (data.type === 'room:error') {
+        errorMsg.value = data.message;
+      }
+    });
+
+    sendWs({ type: 'room:join', roomId, userId, username });
+})
 
 onUnmounted(() => {
-  socket.off('room:state', onRoomState);
-  socket.off('room:error', onRoomError);
+  if (stopListening) stopListening();
 });
+
+// function onRoomState(state) {
+//   room.value = state;
+// }
+
+// function onRoomError(err) {
+//   errorMsg.value = err.message;
+// }
+
+// onMounted(() => {
+//   connectSocket({ userId: 1, username: 'cosik' });
+//   socket.on('room:state', onRoomState);
+//   socket.on('room:error', onRoomError);
+//   socket.emit('room:join', { roomId });
+// });
+
+// onUnmounted(() => {
+//   socket.off('room:state', onRoomState);
+//   socket.off('room:error', onRoomError);
+// });
 
 
 </script>
