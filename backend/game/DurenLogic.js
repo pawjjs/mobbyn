@@ -1,5 +1,5 @@
 import Player from "./PlayerLogic.js";
-import { HAND_SIZE, MAX_ATTACKS } from "./constants.js";
+import { HAND_SIZE, MAX_ATTACKS, TEST_DECK_SIZE } from "./constants.js";
 import { canBeat as cardCanBeat } from "./cardRules.js";
 import { buildDeck, shuffleDeck } from "./deck.js";
 
@@ -143,6 +143,7 @@ export default class Duren {
             kozyr: this.kozyr,
             kozyrCard: this.playDeck[0] ?? null,
             remainingCards: this.remainingCards,
+            playDeck: this.playDeck.map((c) => "${c.s} ${c.r}").join(', '),
             currentPlayerIndex: this.currentPlayerIndex,
             currentPlayer: current?.name ?? null,
             attackerIndex: this.attackerIndex,
@@ -151,7 +152,7 @@ export default class Duren {
             defender: this.getDefender()?.name ?? null,
             phase: this.phase,
             table: this.tableView(),
-            maxAttacks: MAX_ATTACKS,
+            maxAttacks: this.maxAttackCardsOnTable(),
             attackCount: this.attackStack.length,
             defenceCount: this.defenceStack.filter((d) => d != null).length,
             tableRanks: this.tableRanks(),
@@ -221,6 +222,9 @@ export default class Duren {
     shuffleAndDeal() {
         const deck = buildDeck();
         shuffleDeck(deck);
+        if (TEST_DECK_SIZE != null && TEST_DECK_SIZE > 0) {
+            deck.splice(TEST_DECK_SIZE);
+        }
         this.match.deck.playDeck = deck;
         this.remainingCards = deck.length;
         this.getKozyrFromDeck();
@@ -251,12 +255,14 @@ export default class Duren {
     }
 
     recordContrib(playerIndex) {
+        if (this.contribOrder.includes(playerIndex)) return;
         this.contribOrder.push(playerIndex);
     }
 
     buildDrawOrder(defended) {
-        const order = [...this.contribOrder];
-        if (defended) order.push(this.defenderIndex);
+        const finalDefender = this.defenderIndex;
+        const order = this.contribOrder.filter((idx) => idx !== finalDefender);
+        if (defended) order.push(finalDefender);
         return order;
     }
 
@@ -268,11 +274,16 @@ export default class Duren {
     }
 
     drawToSix(defended) {
-        if (!defended) return;
         for (const playerIndex of this.buildDrawOrder(defended)) {
             const player = this.playerAt(playerIndex);
             if (player) this.drawPlayerUpToHandSize(player);
         }
+    }
+
+    maxAttackCardsOnTable() {
+        const defender = this.getDefender();
+        if (!defender) return MAX_ATTACKS;
+        return Math.min(MAX_ATTACKS, defender.hand.length);
     }
 
     addAttackCard(card) {
@@ -310,7 +321,7 @@ export default class Duren {
         if (this.phase !== "defend") return false;
         if (playerIndex === this.defenderIndex) return false;
         if (this.attackStack.length === 0) return false;
-        if (this.attackStack.length >= MAX_ATTACKS) return false;
+        if (this.attackStack.length >= this.maxAttackCardsOnTable()) return false;
         if (!card?.r || !this.rankAlreadyOnTable(card.r)) return false;
         return this.playerAt(playerIndex) != null;
     }
@@ -327,7 +338,17 @@ export default class Duren {
 
     // Akcje
 
+    AoTDropout() {
+        if (this.playDeck.length > 0) return;
+        this.PlayersStillInGame();
+        if (this.playersLeft.length === 1) {
+            this.phase = "gameover";
+            this.duren();
+        }
+    }
+
     attack(card) {
+        if (this.phase === "gameover") return false;
         if (this.phase !== "attack") return false;
         if (this.currentPlayerIndex !== this.attackerIndex) return false;
         if (this.attackStack.length !== 0) return false;
@@ -343,10 +364,33 @@ export default class Duren {
         this.addAttackCard(played);
         this.phase = "defend";
         this.currentPlayerIndex = this.defenderIndex;
+        this.AoTDropout();
+        return true;
+    }
+
+    passAttack(card) {
+        if (this.phase === "gameover") return false;
+        if (this.phase !== "defend") return false;
+        if (this.currentPlayerIndex !== this.defenderIndex) return false;
+        if (this.attackStack.length === 0) return false;
+        if (this.attackStack.length >= this.maxAttackCardsOnTable()) return false;
+        if (!this.rankAlreadyOnTable(card.r)) return false;
+
+        const player = this.getDefender();
+        const passed = this.removeFromHand(player, card);
+        if (!passed) return false;
+
+        this.recordContrib(this.defenderIndex);
+        this.attackerIndex = this.defenderIndex;
+        this.defenderIndex = this.nextPlayer(this.defenderIndex);
+        this.addAttackCard(passed);
+        this.currentPlayerIndex = this.defenderIndex;
+        this.AoTDropout();
         return true;
     }
 
     throwIn(card, playerIndex) {
+        if (this.phase === "gameover") return false;
         if (!this.canThrowIn(card, playerIndex)) return false;
 
         const player = this.playerAt(playerIndex);
@@ -355,10 +399,12 @@ export default class Duren {
 
         this.recordContrib(playerIndex);
         this.addAttackCard(played);
+        this.AoTDropout();
         return true;
     }
 
     defend(card, attackIndex) {
+        if (this.phase === "gameover") return false;
         if (this.phase !== "defend") return false;
         if (this.currentPlayerIndex !== this.defenderIndex) return false;
         if (attackIndex == null || attackIndex < 0) return false;
@@ -380,23 +426,48 @@ export default class Duren {
         return true;
     }
 
+    PlayersStillInGame() {
+        if (this.playDeck.length > 0) return;
+        this.playersLeft = this.playersLeft.filter((p) => p.hand.length > 0);
+    }
+
+    attackerIndexAfterRound(plannedAttacker, ringBefore) {
+        let from = ringBefore.indexOf(plannedAttacker);
+        if (from < 0) from = 0;
+        for (let k = 0; k < ringBefore.length; k++) {
+            const p = ringBefore[(from + k) % ringBefore.length];
+            const i = this.playersLeft.indexOf(p);
+            if (i >= 0) return i;
+        }
+        return 0;
+    }
+
+    finishRound(defended, plannedAttacker) {
+        const ringBefore = [...this.playersLeft];
+        this.drawToSix(defended);
+        this.PlayersStillInGame();
+        this.clearTurnTable();
+        if (this.playersLeft.length === 1) {
+            this.phase = "gameover";
+            this.duren();
+            return true;
+        }
+        const atk = this.attackerIndexAfterRound(plannedAttacker, ringBefore);
+        this.phase = "attack";
+        this.currentPlayerIndex = atk;
+        this.attackerIndex = atk;
+        this.defenderIndex = this.nextPlayer(atk);
+        this.duren();
+        return true;
+    }
+
     endDefense() {
         if (!this.allDefended()) return false;
         if (
             this.phase === "defend" &&
             this.currentPlayerIndex !== this.defenderIndex
-        ) {
-            return false;
-        }
-
-        const winner = this.defenderIndex;
-        this.drawToSix(true);
-        this.clearTurnTable();
-        this.phase = "attack";
-        this.currentPlayerIndex = winner;
-        this.attackerIndex = winner;
-        this.defenderIndex = this.nextPlayer(this.attackerIndex);
-        return true;
+        ) return false;
+        return this.finishRound(true, this.getDefender());
     }
 
     surrenderDefense() {
@@ -409,13 +480,7 @@ export default class Duren {
             ...this.attackStack,
             ...this.defenceStack.filter((c) => c != null)
         );
-        this.drawToSix(false);
-        this.clearTurnTable();
-
-        this.phase = "attack";
-        this.currentPlayerIndex = this.nextPlayer(this.defenderIndex);
-        this.attackerIndex = this.currentPlayerIndex;
-        this.defenderIndex = this.nextPlayer(this.attackerIndex);
-        return true;
+        const nextAttacker = this.playerAt(this.nextPlayer(this.defenderIndex));
+        return this.finishRound(false, nextAttacker);
     }
 }
