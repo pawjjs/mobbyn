@@ -23,29 +23,7 @@
 
                 
                 <div v-for="room in (rooms && rooms.availableRooms) || []" :key="room.id" class="grid grid-cols-[1.9fr_0.9fr_1.4fr_0.7fr_0.6fr_1.2fr_0.9fr] items-center px-6 py-4 border-b border-white/20 hover:bg-white/10 transition-colors">
-                    <div>
-                        <div class="text-base font-bold text-white">
-                            Stół #{{ room.id }}
-                        </div>
-                        <div class="text-xs text-white/75">
-                            @gospodarz: — {{ room.ownerName }}
-                        </div>
-                    </div>
-                    <div>
-                        <span class="px-3 py-1 text-xs font-bold rounded-sm bg-white text-black">STANDARD</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span class="flex flex-wrap gap-0.5 max-w-[150px]">
-                            <svg v-for="n in room.maxPlayers" :key="n" class="w-[14px] h-[14px]" :class="n <= room.playersCount ? 'text-white' : 'text-white/30'" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5" r="3"/><path d="M2 15c0-3.5 2.7-6 6-6s6 2.5 6 6z"/></svg>
-                        </span>
-                        <span class="text-sm font-bold text-white">{{ room.playersCount }}/{{ room.maxPlayers }}</span>
-                    </div>
-                    <div class="text-sm text-white">x</div>
-                    <div class="text-sm text-white">x</div>
-                    <div class="justify-self-start px-2 py-1 rounded-sm bg-[#005a3a] text-xs font-bold text-white">Czeka · {{ room.maxPlayers - room.playersCount }} wolne</div>
-                    <div class="flex justify-end">
-                        <button @click="router.push(`/room/${room.id}`)" class="w-[110px] py-2.5 bg-[#e0ac45] text-black text-sm font-bold tracking-wider rounded-sm hover:brightness-110">DOŁĄCZ</button>
-                    </div>
+                    <AvailableRoom :room="room" @joinRoom="router.push(`/room/${room.id}`)"/>
                 </div>
                 
             </div>
@@ -58,6 +36,7 @@ import {ref, onMounted} from 'vue'
 import { useRouter } from 'vue-router';
 import { api } from '@/services/apiFetch';
 import { socket, connectSocket } from '../services/socket'
+import AvailableRoom from '@/components/AvailableRoom.vue';
 
 const router = useRouter()
 const rooms = ref([])
