@@ -13,6 +13,14 @@ const routes = [
   },
 
   { 
+    path: '/rooms', name: 'Rooms', component: () => import("../views/RoomsView.vue")
+  },
+
+  { 
+    path: '/room/:roomId', name: 'Room', component: () => import("../views/RoomView.vue")
+  },
+
+  { 
     path: '/login', name: 'Login', component: () => import("../views/auth/LoginView.vue")
   },
 
