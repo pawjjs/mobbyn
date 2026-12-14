@@ -7,4 +7,4 @@ export const HAND_SIZE = 6;
 export const MAX_ATTACKS = 6;
 
 /** Ustaw liczbę (np. 6) do testów; `null` = pełna talia */
-export const TEST_DECK_SIZE = 6;
+export const TEST_DECK_SIZE = null;

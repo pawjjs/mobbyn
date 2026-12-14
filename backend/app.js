@@ -3,9 +3,9 @@ import path from "node:path";
 import cors from 'cors';
 import { fileURLToPath } from "node:url";
 
-import indexRoutes from './routes/index.js'
-import boardRoutes from './routes/board.js'
-import boardApiRoutes from './routes/board.api.js';
+import indexRoutes from './src/routes/index.js'
+import boardRoutes from './src/routes/board.js'
+import boardApiRoutes from './src/routes/board.api.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
