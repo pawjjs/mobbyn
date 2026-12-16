@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./db.js";
 import express from "express";
 import path from "node:path";
 import cors from 'cors';
@@ -7,6 +7,9 @@ import { fileURLToPath } from "node:url";
 import indexRoutes from './src/routes/index.js'
 import boardRoutes from './src/routes/board.js'
 import boardApiRoutes from './src/routes/board.api.js';
+import authRoutes from './src/routes/auth.js';
+import usersRoutes from './src/routes/users.js'
+import usersApiRoutes from './src/routes/users.api.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -19,9 +22,12 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json())
 const PORT = 2137;
 
-app.use('/', indexRoutes)
-app.use('/board', boardRoutes)
-app.use('/api/board', boardApiRoutes);
+app.use("/", indexRoutes);
+app.use("/board", boardRoutes);
+app.use("/api/board", boardApiRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/users", usersRoutes);
+app.use("/api/users", usersApiRoutes);
 
 app.listen(PORT, () => {
     console.log(`Server running at
