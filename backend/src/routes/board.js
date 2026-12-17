@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import * as controller from '../controllers/board.controller.js';
-import playerRouter from './player.js'
 
 const router = Router()
 router.get('/', controller.showBoard);

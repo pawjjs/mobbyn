@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Rejestracja</title>
+</head>
+<body>
+    <h1>Rejestracja</h1>
+    <p>
+        <a href="/">Strona główna</a>
+        ·
+        <a href="/login">Login</a>
+    </p>
+
+    <form id="register-form">
+        <p>
+            <label>
+                Nick
+                <input type="text" name="username" required placeholder="Username">
+            </label>
+        </p>
+        <p>
+            <label>
+                E-mail
+                <input type="email" name="email" required placeholder="E-mail">
+            </label>
+        </p>
+        <p>
+            <label>
+                Hasło
+                <input type="password" name="password" required placeholder="Password" minlength="9">
+            </label>
+        </p>
+        <button type="submit">Załóż konto</button>
+    </form>
+
+    <p id="message"></p>
+
+    <script>
+        const form = document.getElementById("register-form");
+        const message = document.getElementById("message");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            message.textContent = "";
+
+            const data = new FormData(form);
+            const body = {
+                username: data.get("username"),
+                email: data.get("email"),
+                password: data.get("password"),
+            };
+
+            if (body.password.length < 8) {
+                message.textContent = "Hasło musi mieć minimum 8 znaków";
+                return;
+            }
+
+            try {
+                const res = await fetch("/api/auth/register", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body),
+                });
+
+                const json = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    message.textContent = json.error || "Błąd rejestracji";
+                    return;
+                }
+
+                localStorage.setItem("accessToken", json.accessToken);
+                message.textContent =
+                    "Konto utworzone: " + json.user.username;
+            } catch (err) {
+                message.textContent = "Błąd połączenia z serwerem";
+                console.error(err);
+            }
+        });
+    </script>
+</body>
+</html>
