@@ -1,14 +1,36 @@
-import { pool } from '../../db.js'
+import { pool } from "../../db.js";
+
+const userSelect = `
+  SELECT u.id, u.username, u.email, u.password, u.points, u.created_at, r.name AS role
+  FROM users u
+  JOIN roles r ON r.id = u.role_id
+`;
+
+export async function findByEmail(email) {
+    const { rows } = await pool.query(`${userSelect} WHERE LOWER(u.email) = LOWER($1)`, [
+        email,
+    ]);
+    return rows[0] ?? null;
+}
+
+export async function createUser({ username, email, passwordHash }) {
+    try {
+        const { rows } = await pool.query(
+            `INSERT INTO users (username, role_id, email, password, theme_id)
+             VALUES ($1, 2, $2, $3, 1)
+             RETURNING id, username, email, points, created_at`,
+            [username, email, passwordHash],
+        );
+        return { ...rows[0], role: "USER" };
+    } catch (err) {
+        if (err.code === "23505") return null;
+        throw err;
+    }
+}
 
 export async function getUsersDB() {
-    const {rows} = await pool.query(`
-       SELECT u.id, u.username, r.name AS role, u.email, u.created_at, u.points
-       FROM users u
-       JOIN roles r ON r.id = u.role_id
-       ORDER BY u.points DESC
-    `);
-
-    return rows
+    const { rows } = await pool.query(`${userSelect} ORDER BY u.points DESC`);
+    return rows;
 }
 
 export async function changePointsDB(id, value) {
