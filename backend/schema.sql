@@ -32,7 +32,7 @@ CREATE TABLE users (
   password VARCHAR(255) NOT NULL,
   created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
   points INTEGER NOT NULL DEFAULT 0,
-  theme_id SMALLINT NOT NULL REFERENCES themes(id) ON DELETE SET NULL
+  theme_id SMALLINT REFERENCES themes(id) ON DELETE SET NULL DEFAULT 1
 );
 
 CREATE TABLE game_players (
@@ -65,5 +65,8 @@ VALUES('ADMIN'), ('USER'), ('GUEST');
 INSERT INTO themes (name)
 VALUES('Default');
 
-INSERT INTO users (username, role_id, email, password)
-VALUES('user1', 2, 'user1@user.com', '123'), ('user2', 2, 'user2@user.com', '123'), ('user3', 2, 'user3@user.com', '123');
+INSERT INTO users (username, role_id, email, password, theme_id)
+VALUES
+  ('bert',   2, 'bert@duren.local',   '123', 1),
+  ('bubi',   2, 'bubi@duren.local',   '123', 1),
+  ('hubert', 2, 'hubert@duren.local', '123', 1);

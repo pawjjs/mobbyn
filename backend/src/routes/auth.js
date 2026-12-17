@@ -1,11 +1,13 @@
-import { Router } from 'express';
-import * as auth from '../controllers/auth.controller.js'
+import { Router } from "express";
+import * as auth from "../controllers/auth.controller.js";
+import { requireAuth } from "../middleware/auth.middleware.js";
 
-const router = Router()
+const router = Router();
 
-router.post('/register', auth.register)
-router.post('/login', auth.login)
-router.post('/logout', auth.logout)
+router.post("/register", auth.register);
+router.post("/login", auth.login);
+router.post("/logout", auth.logout);
+router.get("/me", requireAuth, auth.me);
 
 
 export default router;
