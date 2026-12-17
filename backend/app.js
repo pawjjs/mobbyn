@@ -8,6 +8,8 @@ import indexRoutes from './src/routes/index.js'
 import boardRoutes from './src/routes/board.js'
 import boardApiRoutes from './src/routes/board.api.js';
 import authRoutes from './src/routes/auth.js';
+import loginRoutes from './src/routes/login.js';
+import registerRoutes from './src/routes/register.js';
 import usersRoutes from './src/routes/users.js'
 import usersApiRoutes from './src/routes/users.api.js';
 
@@ -26,6 +28,8 @@ app.use("/", indexRoutes);
 app.use("/board", boardRoutes);
 app.use("/api/board", boardApiRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/login", loginRoutes);
+app.use("/register", registerRoutes);
 app.use("/users", usersRoutes);
 app.use("/api/users", usersApiRoutes);
 

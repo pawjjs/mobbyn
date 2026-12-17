@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as controller from '../controllers/board.controller.js';
+import { requireAuth } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -11,18 +12,18 @@ router.get('/turn', controller.getTurn);
 
 router.get('/info', controller.getInfo);
 
-router.post('/reset', controller.resetGame);
+router.post('/reset', requireAuth, controller.resetGame);
 
-router.post('/attack', controller.attackCard);
+router.post('/attack', requireAuth, controller.attackCard);
 
-router.post('/pass', controller.passAttack);
+router.post('/pass', requireAuth, controller.passAttack);
 
-router.post('/throw', controller.throwCard);
+router.post('/throw', requireAuth, controller.throwCard);
 
-router.post('/defend', controller.defendCard);
+router.post('/defend', requireAuth, controller.defendCard);
 
-router.post('/defense/end', controller.endDefense);
+router.post('/defense/end', requireAuth, controller.endDefense);
 
-router.post('/defense/surrender', controller.surrenderDefense);
+router.post('/defense/surrender', requireAuth, controller.surrenderDefense);
 
 export default router;

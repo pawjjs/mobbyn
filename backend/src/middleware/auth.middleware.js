@@ -1,5 +1,4 @@
-import jwt from "jsonwebtoken";
-import { jwtVerifyOptions } from "../utils/jwt.js";
+import { verifyAccessToken } from "../utils/jwt.js";
 
 export function requireAuth(req, res, next) {
     const authorization = req.get("Authorization");
@@ -9,15 +8,12 @@ export function requireAuth(req, res, next) {
     }
 
     const token = authorization.slice(7);
+    const user = verifyAccessToken(token);
 
-    try {
-        const payload = jwt.verify(token, process.env.JWT_SECRET, jwtVerifyOptions());
-        req.user = {
-            id: payload.sub,
-            role: payload.role,
-        };
-        next();
-    } catch {
+    if (!user) {
         return res.sendStatus(401);
     }
+
+    req.user = user;
+    next();
 }

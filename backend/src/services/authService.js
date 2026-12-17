@@ -27,7 +27,12 @@ export async function register({ email, password, username }) {
 export async function verifyCredentials({ email, password }) {
     const user = await usersService.findByEmail(email.trim().toLowerCase());
     const hash = user?.password ?? passwordHash;
-    const valid = await argon2.verify(hash, password);
+    let valid = false;
+    try {
+        valid = await argon2.verify(hash, password);
+    } catch {
+        valid = false;
+    }
 
     if (!user || !valid) {
         throw authError(401, "Nieprawidłowy e-mail lub hasło");

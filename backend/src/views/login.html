@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+</head>
+<body>
+    <h1>Login</h1>
+    <p>
+        <a href="/">Strona główna</a>
+        ·
+        <a href="/register">Rejestracja</a>
+    </p>
+
+    <form id="login-form">
+        <p>
+            <label>
+                E-mail
+                <input type="email" name="email" required placeholder="E-mail">
+            </label>
+        </p>
+        <p>
+            <label>
+                Hasło
+                <input type="password" name="password" required placeholder="Password">
+            </label>
+        </p>
+        <button type="submit">Zaloguj</button>
+    </form>
+
+    <p id="message"></p>
+
+    <script>
+        const form = document.getElementById("login-form");
+        const message = document.getElementById("message");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            message.textContent = "";
+
+            const data = new FormData(form);
+            const body = {
+                email: data.get("email"),
+                password: data.get("password"),
+            };
+
+            try {
+                const res = await fetch("/api/auth/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body),
+                });
+
+                const json = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    message.textContent = json.error || "Błąd logowania";
+                    return;
+                }
+
+                localStorage.setItem("accessToken", json.accessToken);
+                message.textContent =
+                    "Zalogowano jako " + json.user.username;
+            } catch (err) {
+                message.textContent = "Błąd połączenia z serwerem";
+                console.error(err);
+            }
+        });
+    </script>
+</body>
+</html>

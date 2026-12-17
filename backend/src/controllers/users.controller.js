@@ -10,7 +10,7 @@ export const showUsers = (req, res) => {
 
 export const getUsers = async (req, res) => {
     res.json(await userService.getUsersDB());
-}
+};
 
 const allowedValues = [10, -10];
 

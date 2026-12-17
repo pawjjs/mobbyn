@@ -32,7 +32,7 @@ export function verifyAccessToken(token) {
             role: payload.role,
         };
     }
-    catch (err) {
-        return res.sendStatus(401);
+    catch {
+        return null;
     }
 }

@@ -18,7 +18,7 @@ export async function register(req, res) {
             return res.status(400).json({ error: "Brak wymaganych pól" });
         }
         if (password.length < 8) {
-            return res.status(400).json({ error: "Hasło musi mieć powyżej 8 znaków" });
+            return res.status(400).json({ error: "Hasło musi mieć mninimum 8 znaków" });
         }
 
         const user = await authService.register({ email, password, username });

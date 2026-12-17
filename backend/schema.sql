@@ -67,6 +67,6 @@ VALUES('Default');
 
 INSERT INTO users (username, role_id, email, password, theme_id)
 VALUES
-  ('bert',   2, 'bert@duren.local',   '123', 1),
-  ('bubi',   2, 'bubi@duren.local',   '123', 1),
-  ('hubert', 2, 'hubert@duren.local', '123', 1);
+  ('bert',   2, 'bert@duren.local',   '$argon2id$v=19$m=65536,t=3,p=4$ZcH2MDGHUwas6zBJRSMwww$9vAiRVzYpVzP2VRSuyyK3s6FeLb7MCXpnOf7DFWzw28', 1),
+  ('bubi',   2, 'bubi@duren.local',   '$argon2id$v=19$m=65536,t=3,p=4$ZcH2MDGHUwas6zBJRSMwww$9vAiRVzYpVzP2VRSuyyK3s6FeLb7MCXpnOf7DFWzw28', 1),
+  ('hubert', 2, 'hubert@duren.local', '$argon2id$v=19$m=65536,t=3,p=4$ZcH2MDGHUwas6zBJRSMwww$9vAiRVzYpVzP2VRSuyyK3s6FeLb7MCXpnOf7DFWzw28', 1);
