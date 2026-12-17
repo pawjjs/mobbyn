@@ -45,8 +45,8 @@ export async function login(req, res) {
     }
 }
 
-export function logout(req, res) {
-    res.sendStatus(204);
+export async function logout(req, res) {
+    
 }
 
 export function me(req, res) {

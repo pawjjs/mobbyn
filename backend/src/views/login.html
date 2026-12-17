@@ -29,8 +29,12 @@
     </form>
 
     <p id="message"></p>
+    <button type="submit" id="logout">Wyloguj</button>
 
     <script>
+        const btn = document.querySelector("#logout");
+        btn.addEventListener("click", async (event) => { localStorage.removeItem("accessToken"); });
+
         const form = document.getElementById("login-form");
         const message = document.getElementById("message");
 
@@ -61,6 +65,8 @@
                 localStorage.setItem("accessToken", json.accessToken);
                 message.textContent =
                     "Zalogowano jako " + json.user.username;
+
+                
             } catch (err) {
                 message.textContent = "Błąd połączenia z serwerem";
                 console.error(err);
