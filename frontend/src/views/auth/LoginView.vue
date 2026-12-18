@@ -1,6 +1,6 @@
 <template>
     <AuthLayout>
-        <form class="flex w-full max-w-105 flex-col gap-5" @submit.prevent>
+        <form class="flex w-full max-w-105 flex-col gap-5" @submit.prevent="login">
             <div>
                 <h1 class="font-['OleoFont'] font-bold text-[40px] leading-[1.05] tracking-tight">Witaj przy stole</h1>
                 <p class="mt-1.5 text-[#C3D1CB]">Zaloguj się, żeby wrócić do gry.</p>
@@ -8,7 +8,7 @@
 
             <label class="flex flex-col gap-2 text-sm font-semibold">
                 E-mail 
-                <input v-model="login" placeholder="np. Przemo" class="h-13 w-full rounded-xl border border-[#3A4C46] bg-[#0B1512] px-4 text-base font-normal text-[#EDEAE2] placeholder:text-[#6F807A] focus:border-[#E2B04A] focus:ring-3 focus:ring-[#E2B04A]/25 focus:outline-none" />
+                <input v-model="email" type="email" placeholder="ty@przyklad.pl" class="h-13 w-full rounded-xl border border-[#3A4C46] bg-[#0B1512] px-4 text-base font-normal text-[#EDEAE2] placeholder:text-[#6F807A] focus:border-[#E2B04A] focus:ring-3 focus:ring-[#E2B04A]/25 focus:outline-none" />
             </label>
 
             <div class="flex flex-col gap-2">
@@ -30,16 +30,13 @@
 
             
 
+            <p v-if="error" class="text-sm text-[#F08A7E]">{{ error }}</p>
+
             <button type="submit" class="flex min-h-14 w-full font-semibold cursor-pointer items-center justify-center rounded-2xl bg-[#E2B04A] text-xl text-[#141008] shadow-[0_6px_0_#9C7424]">Zaloguj się </button>
 
-            <div class="flex items-center gap-3 text-[13px] text-[#7F8C86]">
-                <span class="h-px flex-1 bg-[#24322E]"></span>albo<span class="h-px flex-1 bg-[#24322E]"></span>
-            </div>
+        
 
-            <RouterLink to="/" class="flex min-h-13 items-center justify-center rounded-2xl border border-[#3A4C46] font-semibold">
-                Graj jako gość
-            </RouterLink>
-            <p class="-mt-3 text-center text-xs text-[#7F8C86]">Gość nie trafia do rankingu i nie dodaje znajomych.</p>
+            
 
             <p class="text-center text-[#C3D1CB]">
                 Nie masz konta? <RouterLink to="/register" class="font-bold text-[#E2B04A]">Załóż konto</RouterLink>
@@ -50,9 +47,27 @@
 
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import AuthLayout from '@/components/auth/AuthLayout.vue'
+import { api } from '@/services/apiFetch.js'
 
-const login = ref('')
+const router = useRouter()
+const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
+const error = ref('')
+
+async function login() {
+    error.value = ''
+    try {
+        const { accessToken } = await api('/auth/login', {
+            method: 'POST',
+            body: { email: email.value, password: password.value },
+        })
+        localStorage.setItem('accessToken', accessToken)
+        router.push('/')
+    } catch (e) {
+        error.value = e.message
+    }
+}
 </script>
