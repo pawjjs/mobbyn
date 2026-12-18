@@ -14,7 +14,7 @@ export async function api(path, { method = 'GET', body, token } = {}) {
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
-    throw new Error(data?.message || `Błąd HTTP ${res.status}`);
+    throw new Error(data?.error || data?.message || `Błąd HTTP ${res.status}`);
   }
 
   return data;
