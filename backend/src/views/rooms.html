@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Stoły - Dureń</title>
+</head>
+<body>
+    <h1>Stoły (dev)</h1>
+    <p>
+        <a href="/">Strona główna</a>
+        ·
+        <a href="/login">Login</a>
+    </p>
+
+    <p id="auth-status"></p>
+
+    <section>
+        <h2>Otwarte stoły</h2>
+        <button type="button" id="btn-refresh">Odśwież listę</button>
+        <ul id="room-list"></ul>
+    </section>
+
+    <section>
+        <h2>Utwórz stół</h2>
+        <form id="create-form">
+            <label>
+                Max graczy (min. 2)
+                <input type="number" name="maxPlayers" min="2" value="4" required>
+            </label>
+            <button type="submit">Utwórz</button>
+        </form>
+    </section>
+
+    <section>
+        <h2>Dołącz kodem</h2>
+        <form id="join-form">
+            <label>
+                Kod stołu
+                <input type="text" name="roomId" maxlength="6" required>
+            </label>
+            <button type="submit">Dołącz</button>
+        </form>
+    </section>
+
+    <section>
+        <h2>Mój stół</h2>
+        <pre id="my-room">-</pre>
+        <button type="button" id="btn-leave" disabled>Opuść stół</button>
+    </section>
+
+    <p id="message"></p>
+
+    <script>
+        const message = document.getElementById("message");
+        const authStatus = document.getElementById("auth-status");
+        const roomList = document.getElementById("room-list");
+        const myRoomPre = document.getElementById("my-room");
+        const btnLeave = document.getElementById("btn-leave");
+
+        function token() {
+            return localStorage.getItem("accessToken");
+        }
+
+        function authHeaders() {
+            const t = token();
+            if (!t) return {};
+            return { Authorization: `Bearer ${t}` };
+        }
+
+        function setMessage(text, isError) {
+            message.textContent = text;
+            message.style.color = isError ? "crimson" : "inherit";
+        }
+
+        function updateAuthStatus() {
+            authStatus.textContent = token()
+                ? "Zalogowano."
+                : "Brak tokenu - zaloguj się na /login, potem wróć tutaj.";
+        }
+
+        function activeRoomId() {
+            return localStorage.getItem("activeRoomId");
+        }
+
+        function setActiveRoomId(id) {
+            if (id) localStorage.setItem("activeRoomId", id);
+            else localStorage.removeItem("activeRoomId");
+            btnLeave.disabled = !id;
+        }
+
+        async function apiJson(url, options = {}) {
+            const res = await fetch(url, {
+                ...options,
+                headers: {
+                    "Content-Type": "application/json",
+                    ...authHeaders(),
+                    ...(options.headers ?? {}),
+                },
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(data.error ?? `HTTP ${res.status}`);
+            }
+            return data;
+        }
+
+        async function loadOpenRooms() {
+            const data = await apiJson("/api/rooms");
+            roomList.replaceChildren();
+            const rooms = data.rooms ?? [];
+            if (rooms.length === 0) {
+                const li = document.createElement("li");
+                li.textContent = "Brak otwartych stołów";
+                roomList.appendChild(li);
+                return;
+            }
+            for (const room of rooms) {
+                const li = document.createElement("li");
+                li.textContent = `${room.id} - ${room.playersCount}/${room.maxPlayers} (${room.status})`;
+                roomList.appendChild(li);
+            }
+        }
+
+        async function loadMyRoom() {
+            const id = activeRoomId();
+            if (!id) {
+                myRoomPre.textContent = "-";
+                return;
+            }
+            try {
+                const room = await apiJson(`/api/rooms/${id}`);
+                myRoomPre.textContent = JSON.stringify(room, null, 2);
+            } catch (err) {
+                myRoomPre.textContent = err.message;
+                setActiveRoomId(null);
+            }
+        }
+
+        document.getElementById("btn-refresh").addEventListener("click", async () => {
+            try {
+                await loadOpenRooms();
+                setMessage("");
+            } catch (err) {
+                setMessage(err.message, true);
+            }
+        });
+
+        document.getElementById("create-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!token()) {
+                setMessage("Najpierw zaloguj się.", true);
+                return;
+            }
+            const maxPlayers = Number(new FormData(e.target).get("maxPlayers"));
+            try {
+                const room = await apiJson("/api/rooms", {
+                    method: "POST",
+                    body: JSON.stringify({ maxPlayers }),
+                });
+                setActiveRoomId(room.id);
+                setMessage(`Utworzono stół ${room.id}`);
+                await loadOpenRooms();
+                await loadMyRoom();
+            } catch (err) {
+                setMessage(err.message, true);
+            }
+        });
+
+        document.getElementById("join-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!token()) {
+                setMessage("Najpierw zaloguj się.", true);
+                return;
+            }
+            const roomId = String(new FormData(e.target).get("roomId")).trim();
+            try {
+                const room = await apiJson(`/api/rooms/${roomId}/join`, {
+                    method: "POST",
+                    body: "{}",
+                });
+                setActiveRoomId(room.id);
+                setMessage(`Dołączono do ${room.id}`);
+                await loadOpenRooms();
+                await loadMyRoom();
+            } catch (err) {
+                setMessage(err.message, true);
+            }
+        });
+
+        btnLeave.addEventListener("click", async () => {
+            const id = activeRoomId();
+            if (!id || !token()) return;
+            try {
+                await apiJson(`/api/rooms/${id}/leave`, {
+                    method: "POST",
+                    body: "{}",
+                });
+                setActiveRoomId(null);
+                setMessage("Opuszczono stół");
+                await loadOpenRooms();
+                await loadMyRoom();
+            } catch (err) {
+                setMessage(err.message, true);
+            }
+        });
+
+        updateAuthStatus();
+        btnLeave.disabled = !activeRoomId();
+        loadOpenRooms().catch((err) => setMessage(err.message, true));
+        loadMyRoom();
+    </script>
+</body>
+</html>

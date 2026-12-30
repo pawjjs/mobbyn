@@ -13,6 +13,11 @@ export async function findByEmail(email) {
     return rows[0] ?? null;
 }
 
+export async function findById(id) {
+    const { rows } = await pool.query(`${userSelect} WHERE u.id = $1`, [id]);
+    return rows[0] ?? null;
+}
+
 export async function createUser({ username, email, passwordHash }) {
     try {
         const { rows } = await pool.query(

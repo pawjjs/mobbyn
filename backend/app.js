@@ -12,6 +12,8 @@ import loginRoutes from './src/routes/login.js';
 import registerRoutes from './src/routes/register.js';
 import usersRoutes from './src/routes/users.js'
 import usersApiRoutes from './src/routes/users.api.js';
+import roomsApiRoutes from './src/routes/rooms.api.js';
+import roomsPageRoutes from './src/routes/rooms.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -32,6 +34,8 @@ app.use("/login", loginRoutes);
 app.use("/register", registerRoutes);
 app.use("/users", usersRoutes);
 app.use("/api/users", usersApiRoutes);
+app.use("/api/rooms", roomsApiRoutes);
+app.use("/rooms", roomsPageRoutes);
 
 app.listen(PORT, () => {
     console.log(`Server running at
