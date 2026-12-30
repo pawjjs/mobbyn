@@ -374,6 +374,7 @@ export default class Duren {
         if (this.currentPlayerIndex !== this.defenderIndex) return false;
         if (this.attackStack.length === 0) return false;
         if (this.attackStack.length >= this.maxAttackCardsOnTable()) return false;
+        if (this.defenceStack.some((d) => d != null)) return false;
         if (!this.rankAlreadyOnTable(card.r)) return false;
 
         const player = this.getDefender();
@@ -381,7 +382,6 @@ export default class Duren {
         if (!passed) return false;
 
         this.recordContrib(this.defenderIndex);
-        this.attackerIndex = this.defenderIndex;
         this.defenderIndex = this.nextPlayer(this.defenderIndex);
         this.addAttackCard(passed);
         this.currentPlayerIndex = this.defenderIndex;
