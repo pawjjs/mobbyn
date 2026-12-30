@@ -484,3 +484,11 @@ export default class Duren {
         return this.finishRound(false, nextAttacker);
     }
 }
+
+export function createDuren() {
+    const playerNames = ["A", "B", "C"];
+    const game = Object.create(Duren.prototype);
+    game.match = createMatch(playerNames);
+    game.turn = createTurn();
+    return game;
+}
