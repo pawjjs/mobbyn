@@ -20,4 +20,20 @@ describe("endDefense", () => {
         assert.equal(game.attackStack.length, 0);
         assert.equal(game.defenceStack.length, 0);
     });
+
+    it("kończy obronę gdy wszystko ofbite", () => {
+        const game = createTestGame();
+        game.phase = "defend";
+        game.attackerIndex = 0;
+        game.defenderIndex = 1;
+        game.currentPlayerIndex = 2;
+        game.kozyr = "trefl";
+        game.attackStack.push(card("karo", "8"));
+        game.defenceStack.push(card("karo", "10"));
+        setHands(game, [[card("pik", "2")], [card("kier", "3")], [card("karo", "4")]]);
+        setDeck(game, [card("trefl", "A")]);
+
+        assert.equal(game.endDefense(), true);
+        assert.equal(game.phase, "attack");
+    });
 });

@@ -143,7 +143,7 @@ export default class Duren {
             kozyr: this.kozyr,
             kozyrCard: this.playDeck[0] ?? null,
             remainingCards: this.remainingCards,
-            playDeck: this.playDeck.map((c) => "${c.s} ${c.r}").join(', '),
+            playDeck: this.playDeck.map((c) => `${c.s} ${c.r}`).join(", "),
             currentPlayerIndex: this.currentPlayerIndex,
             currentPlayer: current?.name ?? null,
             attackerIndex: this.attackerIndex,
@@ -157,15 +157,17 @@ export default class Duren {
             defenceCount: this.defenceStack.filter((d) => d != null).length,
             tableRanks: this.tableRanks(),
             canEndDefense: this.allDefended(),
+            duren: this.getDurenPlayer()?.name ?? null,
         };
     }
 
+    getDurenPlayer() {
+        if (this.phase !== "gameover" || this.playersLeft.length !== 1) return null;
+        return this.playersLeft[0];
+    }
+
     duren() {
-        if (this.playersLeft.length === 1) {
-            console.log(this.playersLeft[0].name + " jest durniem");
-            return true;
-        }
-        return false;
+        return this.getDurenPlayer() != null;
     }
 
     // Gracze
@@ -222,9 +224,6 @@ export default class Duren {
     shuffleAndDeal() {
         const deck = buildDeck();
         shuffleDeck(deck);
-        if (TEST_DECK_SIZE != null && TEST_DECK_SIZE > 0) {
-            deck.splice(TEST_DECK_SIZE);
-        }
         this.match.deck.playDeck = deck;
         this.remainingCards = deck.length;
         this.getKozyrFromDeck();
@@ -462,11 +461,8 @@ export default class Duren {
     }
 
     endDefense() {
+        if (this.phase !== "defend") return false;
         if (!this.allDefended()) return false;
-        if (
-            this.phase === "defend" &&
-            this.currentPlayerIndex !== this.defenderIndex
-        ) return false;
         return this.finishRound(true, this.getDefender());
     }
 
